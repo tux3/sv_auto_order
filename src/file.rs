@@ -81,6 +81,13 @@ impl File {
                     //println!("package used: {}", id_str);
                     packages_used.insert(id_str);
                 }
+                RefNode::PackageScopePackage(x) => {
+                    // Direct `pkg::name` reference, without an import
+                    let id = unwrap_node!(x, PackageIdentifier).unwrap();
+                    let id_str = get_ident_string(ast, id).unwrap();
+                    //println!("package used (scoped): {}", id_str);
+                    packages_used.insert(id_str);
+                }
                 RefNode::ClassScope(x) => {
                     let id = unwrap_node!(x, ClassIdentifier).unwrap();
                     let id_str = get_ident_string(ast, id).unwrap();
