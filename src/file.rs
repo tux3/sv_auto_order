@@ -1,4 +1,4 @@
-use sv_parser::{parse_sv, unwrap_node, SyntaxTree, Defines, RefNode};
+use sv_parser::{parse_sv, unwrap_node, SyntaxTree, RefNode};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::hash::{Hash, Hasher};
@@ -10,8 +10,6 @@ pub struct File {
     pub modules_used: HashSet<String>,
     pub packages_defined: HashSet<String>,
     pub packages_used: HashSet<String>,
-    pub defines: Defines,
-    pub ast: SyntaxTree,
 }
 
 impl File {
@@ -20,7 +18,7 @@ impl File {
         let mut incdirs = incdirs.to_vec();
         let parent_dir = path.parent().unwrap();
         incdirs.push(parent_dir);
-        let (ast, defines) = parse_sv(path, &defines, &incdirs, false, true)?;
+        let (ast, _defines) = parse_sv(path, &defines, &incdirs, false, true)?;
 
         let (modules_defined, modules_used) = Self::collect_modules(&ast);
         let (packages_defined, packages_used) = Self::collect_packages(&ast);
@@ -31,8 +29,6 @@ impl File {
             modules_used,
             packages_defined,
             packages_used,
-            defines,
-            ast
         })
     }
 

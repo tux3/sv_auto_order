@@ -1,35 +1,43 @@
-#![recursion_limit="256"]
-
-use clap::{App, arg};
+use clap::{arg, value_parser, ArgAction, Command};
 use rayon::prelude::*;
 use std::collections::{HashMap, HashSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 
 mod file;
 use file::File;
 
 fn main() -> Result<()> {
-    let args = App::new("SV Auto Order")
+    let args = Command::new("SV Auto Order")
         .about("Detect compilation order for SystemVerilog files")
-        .arg(arg!(-v --verbose "Print more details")
-        )
-        .arg(arg!(-a --absolute "Output absolute paths")
-        )
-        .arg(arg!(include_paths: -i --"include-path" [value] "Add a directory to the include paths").multiple_occurrences(true)
+        .arg(arg!(-v --verbose "Print more details"))
+        .arg(arg!(-a --absolute "Output absolute paths"))
+        .arg(
+            arg!(include_paths: -i --"include-path" <DIR> "Add a directory to the include paths")
+                .action(ArgAction::Append)
+                .value_parser(value_parser!(PathBuf)),
         )
         .arg(
-            arg!(<sources> "The source files").multiple_values(true)
+            arg!(<sources> "The source files")
+                .num_args(1..)
+                .value_parser(value_parser!(PathBuf)),
         )
         .get_matches();
 
-    let verbose = args.is_present("verbose");
-    let absolute = args.is_present("absolute");
-    let incdirs: Vec<_> = args.values_of_os("include_paths").unwrap_or_default().map(Path::new).collect();
-    let filepaths: Vec<_> = args.values_of_os("sources").unwrap().collect();
+    let verbose = args.get_flag("verbose");
+    let absolute = args.get_flag("absolute");
+    let incdirs: Vec<&Path> = args
+        .get_many::<PathBuf>("include_paths")
+        .unwrap_or_default()
+        .map(PathBuf::as_path)
+        .collect();
+    let filepaths: Vec<&Path> = args
+        .get_many::<PathBuf>("sources")
+        .expect("sources is a required argument")
+        .map(PathBuf::as_path)
+        .collect();
     let files = filepaths.into_par_iter()
-        .inspect(|f| if verbose { println!("Parsing {}", f.to_string_lossy()) } )
-        .map(Path::new)
+        .inspect(|f| if verbose { println!("Parsing {}", f.display()) } )
         .map(|p| File::new(p, &incdirs).with_context(|| format!("While parsing {}", p.display())))
         .collect::<Result<Vec<_>>>()?;
 
